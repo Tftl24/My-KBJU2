@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2f6fed">
+<title>Расчет КБЖУ Тефтельки</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; padding:20px; color:#222; }
+  .container { max-width:1200px; margin:0 auto; }
+  h1 { text-align:center; margin-bottom:20px; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:20px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .controls, .day-header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:15px; }
+  label { font-weight:bold; }
+  input, button, select { padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-size:14px; }
+  button { cursor:pointer; border:none; color:#fff; background:#2f6fed; }
+  button:hover { background:#2358c4; }
+  button.secondary { background:#6c757d; }
+  button.danger { background:#d9534f; }
+  button.pdf { background:#2e9e5b; }
+  button.star { background:#f0ad4e; }
+  .hint { font-size:13px; color:#666; margin:0 0 10px; }
+
+  .tabs { display:flex; gap:8px; margin-bottom:20px; }
+  .tab-btn { background:#e2e6ee; color:#333; padding:10px 18px; font-weight:bold; }
+  .tab-btn:hover { background:#d3d9e6; }
+  .tab-btn.active { background:#2f6fed; color:#fff; }
+  .tab { display:none; }
+  .tab.active { display:block; }
+
+  .table-wrap { width:100%; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; }
+  .main-table { min-width:960px; }
+  .hist-table { min-width:600px; }
+  .ana-table { min-width:640px; }
+  th, td { border:1px solid #ddd; padding:6px; text-align:center; vertical-align:middle; overflow:hidden; }
+  th { background:#eef2ff; font-size:13px; }
+  td input { width:100%; min-width:0; padding:7px 6px; text-align:center; }
+  td.name-cell, th.name-cell { text-align:left; }
+  td.name-cell input { text-align:left; }
+  td.calc { background:#fafcff; font-weight:bold; }
+  td button { padding:6px 9px; }
+  .act { display:flex; gap:4px; justify-content:center; }
+  tfoot td { font-weight:bold; background:#f0f7ff; }
+  .week-title { font-size:18px; font-weight:bold; margin:20px 0 10px; color:#2f6fed; }
+  .weekly-summary td { background:#fff8e1; font-weight:bold; }
+  .empty { color:#777; font-style:italic; }
+  .hist-table th:first-child, .hist-table td:first-child { width:50px; }
+  .hist-table input[type=checkbox] { width:20px; height:20px; padding:0; }
+  input.from-saved { background:#eaf8ee; }
+
+  .prod-form { display:grid; grid-template-columns: 2fr 1fr repeat(4, 1fr) auto; gap:8px; align-items:end; margin-bottom:15px; }
+  .prod-form label { display:block; font-size:12px; margin-bottom:3px; }
+  .prod-form input, .prod-form select { width:100%; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:10px; background:#eef2ff; }
+  .badge.dish { background:#fff0d9; }
+
+  /* цель на день */
+  .goal-head { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px; }
+  .goal-head h3 { margin:0 0 8px; }
+  .goal-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .tile { border:1px solid #dfe5f1; border-radius:10px; padding:10px; background:#fafcff; }
+  .t-title { font-weight:bold; margin-bottom:8px; font-size:14px; }
+  .t-row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px; margin-bottom:4px; }
+  .t-row input { width:90px; padding:5px 6px; text-align:right; }
+  .t-left.over { color:#b3261e; font-weight:bold; }
+  .t-left.ok { color:#1b7a3a; font-weight:bold; }
+  .bar { height:8px; background:#e6eaf2; border-radius:6px; overflow:hidden; margin-top:6px; }
+  .bar-fill { height:100%; width:0; background:#2f6fed; transition:width .25s; }
+  .bar-fill.over { background:#d9534f; }
+  .bar-fill.done { background:#2e9e5b; }
+
+  /* аналитика */
+  .sum-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .sum-tile { border:1px solid #dfe5f1; border-radius:10px; padding:10px; background:#fafcff; }
+  .sum-tile .big { font-size:20px; font-weight:bold; margin-top:4px; }
+  .sum-tile .sub { font-size:12px; color:#666; margin-top:2px; }
+  .st-ok { background:#e6f6ea; color:#1b7a3a; }
+  .st-under { background:#fff3d6; color:#9a6700; }
+  .st-over { background:#fde5e3; color:#b3261e; }
+  .st-none { color:#888; }
+  .ana-table td small { display:block; font-size:11px; opacity:.85; }
+  .legend { font-size:13px; color:#555; display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px; }
+  .legend span { padding:2px 8px; border-radius:10px; }
+  .chart-box { width:100%; overflow-x:auto; }
+
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:#fff;
+           padding:10px 16px; border-radius:8px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:200; max-width:90%; text-align:center; }
+  #toast.show { opacity:.95; }
+  #miniTotal { display:none; }
+
+  @media (max-width:900px) {
+    .goal-grid, .sum-grid { grid-template-columns:repeat(2,1fr); }
+  }
+
+  /* ================= Смартфон ================= */
+  @media (max-width:700px) {
+    body { padding:10px 10px calc(130px + env(safe-area-inset-bottom)); }
+    h1 { font-size:20px; margin:6px 0 14px; }
+    h2 { font-size:17px; }
+    .card { padding:12px; margin-bottom:14px; }
+    input, select, button { font-size:16px; min-height:44px; }
+    td input { padding:8px 4px; }
+    .day-header > *, .controls > button { flex:1 1 45%; }
+    .day-header label { flex:1 1 100%; }
+    .day-header input[type=date] { flex:1 1 100%; }
+    .controls input[type=file] { flex:1 1 100%; min-height:0; }
+    .controls select, .controls .tol-wrap { flex:1 1 45%; }
+    .t-row input { width:80px; }
+
+    .tabs { position:fixed; left:0; right:0; bottom:0; margin:0; padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+            background:#fff; box-shadow:0 -2px 10px rgba(0,0,0,.18); z-index:60; gap:6px; }
+    .tab-btn { flex:1; padding:10px 4px; font-size:13px; }
+
+    body.on-diary #miniTotal { display:block; position:fixed; left:0; right:0; bottom:calc(62px + env(safe-area-inset-bottom));
+            background:#2f6fed; color:#fff; padding:7px 8px; font-size:13px; text-align:center; z-index:55; }
+    #toast { bottom:130px; }
+
+    .table-wrap { overflow:visible; }
+    table, thead, tbody, tfoot { display:block; width:100%; }
+    colgroup, thead { display:none; }
+    .main-table, .hist-table, .ana-table { min-width:0; }
+    td, th { border:none; padding:0; text-align:left; overflow:visible; }
+    td[data-label]::before { content:attr(data-label); display:block; font-size:11px; color:#666; margin-bottom:2px; font-weight:normal; }
+
+    tr.food-row { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; border:1px solid #cfd6e4;
+                  border-radius:10px; padding:8px; margin-bottom:10px; background:#fff; }
+    tr.food-row td { order:4; min-width:0; }
+    tr.food-row td.name-cell { grid-column:span 3; order:1; }
+    tr.food-row td.act-cell { order:2; display:flex; align-items:flex-end; justify-content:flex-end; }
+    tr.food-row td.act-cell .act { width:100%; }
+    tr.food-row td.act-cell button { flex:1; padding:0; }
+    tr.food-row td.w { grid-column:span 4; order:3; }
+    tr.food-row td.calc { order:5; text-align:center; background:#f3f7ff; border-radius:6px; padding:5px 2px; font-size:15px; }
+    tr.food-row td.p100 input { text-align:center; }
+
+    tfoot tr { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; background:#f0f7ff; border-radius:10px; padding:10px; }
+    tfoot td { text-align:center; background:none; }
+    tfoot td.name-cell { grid-column:span 5; text-align:left; font-size:15px; }
+    tfoot td.hide-m { display:none; }
+
+    .week-title { font-size:16px; margin:16px 0 8px; }
+    .hist-table tr.h-row, .hist-table tr.weekly-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
+        border:1px solid #cfd6e4; border-radius:10px; padding:8px; margin-bottom:8px; background:#fff; align-items:end; }
+    .hist-table tr.weekly-summary { background:#fff8e1; border-color:#f0d98a; }
+    .hist-table td { width:auto !important; order:4; }
+    .hist-table td.c-chk { order:1; grid-column:span 1; }
+    .hist-table td.c-date { order:2; grid-column:span 2; font-weight:bold; }
+    .hist-table td.c-btn { order:3; grid-column:span 1; }
+    .hist-table td.c-btn button { width:100%; padding:0; }
+    .hist-table td.c-prod { display:none; }
+    .hist-table td.v { text-align:center; }
+    .hist-table tr.weekly-summary td.c-chk { display:none; }
+    .hist-table tr.weekly-summary td.c-date { grid-column:span 4; }
+    .hist-table tr.weekly-summary td.c-btn { display:none; }
+
+    tr.p-row { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; border:1px solid #cfd6e4;
+               border-radius:10px; padding:8px; margin-bottom:8px; background:#fff; }
+    tr.p-row td { order:3; text-align:center; }
+    tr.p-row td.p-name { grid-column:span 3; order:1; text-align:left !important; font-weight:bold; }
+    tr.p-row td.p-type { order:2; text-align:right; }
+    tr.p-row td.p-act { grid-column:span 4; order:4; }
+    tr.p-row td.p-act button { flex:1; }
+    .hist-table td[colspan], .ana-table td[colspan] { display:block; padding:8px 0; }
+
+    tr.a-row { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; border:1px solid #cfd6e4;
+               border-radius:10px; padding:8px; margin-bottom:8px; background:#fff; }
+    tr.a-row td { order:3; text-align:center; border-radius:6px; padding:5px 2px; font-size:14px; }
+    tr.a-row td.a-date { grid-column:span 4; order:1; text-align:left; font-weight:bold; padding:0 0 2px; }
+    tr.a-row td.a-info { order:2; background:#f3f7ff; }
+    tr.a-row td.a-wide { grid-column:span 3; }
+
+    .prod-form { grid-template-columns:1fr 1fr; }
+    .prod-form > div:first-child { grid-column:span 2; }
+    .prod-form > div:last-child { grid-column:span 2; }
+    .prod-form > div:last-child button { flex:1; }
+  }
+</style>
+</head>
+<body class="on-diary">
+<div class="container">
+  <h1>Расчет КБЖУ Тефтельки</h1>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="diary" onclick="showTab('diary')">📅 Дневник</button>
+    <button class="tab-btn" data-tab="products" onclick="showTab('products')">⭐ Продукты</button>
+    <button class="tab-btn" data-tab="analytics" onclick="showTab('analytics')">📊 Аналитика</button>
+  </div>
+
+  <!-- ===== Дневник ===== -->
+  <div class="tab active" id="tab-diary">
+    <div class="card">
+      <div class="goal-head">
+        <h3>Цель на день</h3>
+        <p class="hint">Введите норму КБЖУ на день. Справа — сколько уже съедено и сколько осталось.</p>
+      </div>
+      <div class="goal-grid" id="goalGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="day-header">
+        <label for="dayDate">Дата:</label>
+        <input type="date" id="dayDate">
+        <button onclick="addFood()">＋ Добавить продукт</button>
+        <button class="secondary" onclick="clearDay()">Очистить день</button>
+        <button class="danger" onclick="deleteDay()">Удалить день</button>
+        <button class="pdf" onclick="exportCurrentPdf()">PDF текущего дня</button>
+      </div>
+      <p class="hint">Начните вводить название: подсказки берутся из «Моих продуктов». При совпадении КБЖУ подставятся сами (зелёное поле), опечатки исправляются автоматически. Кнопка ★ сохраняет строку в «Мои продукты».</p>
+
+      <div class="table-wrap">
+        <table class="main-table">
+          <colgroup>
+            <col style="width:20%"><col style="width:8%">
+            <col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%">
+            <col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%">
+            <col style="width:12%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="name-cell">Продукт</th>
+              <th>Вес, г</th>
+              <th>Ккал /100 г</th>
+              <th>Белки /100 г</th>
+              <th>Жиры /100 г</th>
+              <th>Углев. /100 г</th>
+              <th>Ккал</th>
+              <th>Белки, г</th>
+              <th>Жиры, г</th>
+              <th>Углев., г</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="foodTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td class="name-cell">Итого за день</td>
+              <td data-label="Вес, г" id="totalWeight">0</td>
+              <td class="hide-m">—</td><td class="hide-m">—</td><td class="hide-m">—</td><td class="hide-m">—</td>
+              <td data-label="Ккал" id="totalKcal">0</td>
+              <td data-label="Белки" id="totalProtein">0</td>
+              <td data-label="Жиры" id="totalFat">0</td>
+              <td data-label="Углев." id="totalCarb">0</td>
+              <td class="hide-m"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <datalist id="productList"></datalist>
+    </div>
+
+    <div class="card">
+      <h2>Дневник питания</h2>
+      <div class="controls">
+        <button onclick="saveDay()">Сохранить этот день</button>
+        <button class="pdf" onclick="exportSelectedPdf()">PDF выбранных дней</button>
+        <button class="secondary" onclick="toggleAll(true)">Выбрать все</button>
+        <button class="secondary" onclick="toggleAll(false)">Снять выбор</button>
+        <button class="secondary" onclick="exportData()">Экспорт JSON</button>
+        <label for="importFile">Импорт JSON:</label>
+        <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+      </div>
+      <div id="history"></div>
+    </div>
+  </div>
+
+  <!-- ===== Мои продукты ===== -->
+  <div class="tab" id="tab-products">
+    <div class="card">
+      <h2 id="formTitle">Добавить продукт или блюдо</h2>
+      <p class="hint">Укажите КБЖУ на 100 г. Если название уже есть в списке, запись обновится.</p>
+      <div class="prod-form">
+        <div><label for="pName">Название</label>
+          <input type="text" id="pName" spellcheck="true" lang="ru" autocomplete="off" placeholder="Например, Тефтельки в томате"></div>
+        <div><label for="pType">Тип</label>
+          <select id="pType"><option value="product">Продукт</option><option value="dish">Блюдо</option></select></div>
+        <div><label for="pKcal">Ккал</label><input type="number" inputmode="decimal" id="pKcal" min="0" step="0.1"></div>
+        <div><label for="pProt">Белки, г</label><input type="number" inputmode="decimal" id="pProt" min="0" step="0.1"></div>
+        <div><label for="pFat">Жиры, г</label><input type="number" inputmode="decimal" id="pFat" min="0" step="0.1"></div>
+        <div><label for="pCarb">Углеводы, г</label><input type="number" inputmode="decimal" id="pCarb" min="0" step="0.1"></div>
+        <div style="display:flex;gap:6px">
+          <button onclick="saveProduct()" id="pSaveBtn">Сохранить</button>
+          <button class="secondary" onclick="resetForm()">Сброс</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <h2 style="margin:0">Список</h2>
+        <input type="text" id="prodSearch" placeholder="Поиск по списку" oninput="renderProducts()" style="min-width:200px;flex:1">
+      </div>
+      <div class="table-wrap">
+        <table class="hist-table">
+          <colgroup>
+            <col style="width:30%"><col style="width:12%"><col style="width:10%"><col style="width:10%">
+            <col style="width:10%"><col style="width:10%"><col style="width:18%">
+          </colgroup>
+          <thead><tr><th>Название</th><th>Тип</th><th>Ккал</th><th>Белки</th><th>Жиры</th><th>Углеводы</th><th></th></tr></thead>
+          <tbody id="prodBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Аналитика ===== -->
+  <div class="tab" id="tab-analytics">
+    <div class="card">
+      <h2>Выполнение цели</h2>
+      <div class="controls">
+        <label for="anaPeriod">Период:</label>
+        <select id="anaPeriod" onchange="renderAnalytics()">
+          <option value="7">Последние 7 дней</option>
+          <option value="14">Последние 14 дней</option>
+          <option value="30" selected>Последние 30 дней</option>
+          <option value="all">Всё время</option>
+        </select>
+        <span class="tol-wrap"><label for="anaTol">Допуск, ±%:</label>
+          <input type="number" id="anaTol" inputmode="numeric" min="0" max="50" step="1" value="10" style="width:80px" onchange="onTolChange()"></span>
+      </div>
+      <div class="legend">
+        <span class="st-ok">В норме: в пределах допуска от цели</span>
+        <span class="st-under">Недобор: ниже цели больше допуска</span>
+        <span class="st-over">Перебор: выше цели больше допуска</span>
+      </div>
+      <p class="hint">В расчёт идут только сохранённые дни (кнопка «Сохранить этот день»). Сравнение — с текущей целью из вкладки «Дневник». Дни без записей в средние значения не входят.</p>
+      <div class="sum-grid" id="anaSummary"></div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <h2 style="margin:0">График по дням</h2>
+        <select id="anaMetric" onchange="renderAnalytics()">
+          <option value="kcal">Калории</option>
+          <option value="protein">Белки</option>
+          <option value="fat">Жиры</option>
+          <option value="carb">Углеводы</option>
+        </select>
+      </div>
+      <div class="chart-box" id="anaChart"></div>
+    </div>
+
+    <div class="card">
+      <h2>По неделям</h2>
+      <div class="table-wrap">
+        <table class="ana-table">
+          <colgroup>
+            <col style="width:20%"><col style="width:7%"><col style="width:13%">
+            <col style="width:15%"><col style="width:15%"><col style="width:15%"><col style="width:15%">
+          </colgroup>
+          <thead><tr><th>Неделя</th><th>Дней</th><th>Ккал в норме</th><th>Ккал, в день</th><th>Белки, в день</th><th>Жиры, в день</th><th>Углев., в день</th></tr></thead>
+          <tbody id="anaWeeks"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>По дням</h2>
+      <div class="table-wrap">
+        <table class="ana-table">
+          <colgroup>
+            <col style="width:16%"><col style="width:21%"><col style="width:21%"><col style="width:21%"><col style="width:21%">
+          </colgroup>
+          <thead><tr><th>Дата</th><th>Ккал</th><th>Белки</th><th>Жиры</th><th>Углеводы</th></tr></thead>
+          <tbody id="anaDays"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="miniTotal"></div>
+<div id="toast"></div>
+
+<script>
+const REPORT_TITLE = 'Расчет КБЖУ Тефтельки';
+const METRICS = [
+  { key:'kcal',    label:'Калории',  unit:'ккал', short:'Ккал'  },
+  { key:'protein', label:'Белки',    unit:'г',    short:'Белки' },
+  { key:'fat',     label:'Жиры',     unit:'г',    short:'Жиры'  },
+  { key:'carb',    label:'Углеводы', unit:'г',    short:'Углев.' }
+];
+
+const SPELL_WORDS = ['курица','куриная','куриное','куриный','грудка','филе','фарш','говядина','свинина','индейка','рыба','лосось','треска',
+  'яйцо','яйца','молоко','кефир','творог','сметана','сливки','сыр','масло','сливочное','подсолнечное','оливковое','рис','гречка',
+  'овсянка','хлопья','макароны','картофель','морковь','лук','чеснок','капуста','помидор','томат','томатная','томатный','огурец',
+  'свёкла','перец','болгарский','яблоко','банан','апельсин','хлеб','сухари','панировочные','мука','сахар','соль','мёд','паста',
+  'кетчуп','майонез','вода','тефтели','тефтельки','котлеты','суп','борщ','салат','каша','омлет','йогурт','ряженка','колбаса',
+  'сосиски','ветчина','бекон','грибы','шампиньоны','горох','фасоль','чечевица','кукуруза','брокколи','кабачок','баклажан','тыква',
+  'зелень','укроп','петрушка','груша','виноград','лимон','мандарин','клубника','орехи','миндаль','шоколад','печенье','пельмени',
+  'пицца','творожная','запеканка','сырники','блины','оладьи','соус','сливочный','варёная','варёный','жареная','жареный','тушёная',
+  'сырая','сырой','запечённая','бедро','крылья','печень','сердце','креветки','тунец','сельдь','говяжий','свиной','домашний','твёрдый'];
+
+let days = {};
+let products = {};
+let goals = { kcal:0, protein:0, fat:0, carb:0 };
+let tolerance = 10;
+let editKey = null;
+let currentTotals = { kcal:0, protein:0, fat:0, carb:0, weight:0 };
+
+const dateInput = document.getElementById('dayDate');
+const tbody = document.getElementById('foodTableBody');
+
+function localIso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+dateInput.value = localIso(new Date());
+dateInput.addEventListener('change', loadDay);
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) || n < 0 ? 0 : n; }
+function round(v) { return Math.round(v * 10) / 10; }
+function formatDate(s) { const [y,m,d] = s.split('-'); return `${d}.${m}.${y}`; }
+function shortDate(s) { const [, m, d] = s.split('-'); return `${d}.${m}`; }
+const norm = s => String(s).trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function showTab(name) {
+  ['diary','products','analytics'].forEach(n => {
+    document.getElementById('tab-' + n).classList.toggle('active', n === name);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.body.classList.toggle('on-diary', name === 'diary');
+  if (name === 'analytics') renderAnalytics();
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- Цель на день ---------- */
+function buildGoalTiles() {
+  document.getElementById('goalGrid').innerHTML = METRICS.map(m => `
+    <div class="tile">
+      <div class="t-title">${m.label}, ${m.unit}</div>
+      <div class="t-row"><span>Цель</span>
+        <input type="number" inputmode="decimal" min="0" step="1" id="goal_${m.key}" value="${goals[m.key] || ''}" placeholder="0"></div>
+      <div class="t-row"><span>Съедено</span><b id="eat_${m.key}">0</b></div>
+      <div class="t-row"><span id="leftLabel_${m.key}">Осталось</span><b class="t-left" id="left_${m.key}">—</b></div>
+      <div class="bar"><div class="bar-fill" id="bar_${m.key}"></div></div>
+    </div>`).join('');
+  METRICS.forEach(m => {
+    document.getElementById('goal_' + m.key).addEventListener('input', e => {
+      goals[m.key] = num(e.target.value);
+      localStorage.setItem('kBJUgoals', JSON.stringify(goals));
+      updateGoalPanel();
+      renderAnalytics();
+    });
+  });
+}
+
+function updateGoalPanel() {
+  METRICS.forEach(m => {
+    const eaten = currentTotals[m.key], goal = goals[m.key];
+    document.getElementById('eat_' + m.key).textContent = round(eaten);
+    const left = document.getElementById('left_' + m.key);
+    const label = document.getElementById('leftLabel_' + m.key);
+    const bar = document.getElementById('bar_' + m.key);
+    left.classList.remove('over', 'ok');
+    bar.classList.remove('over', 'done');
+    if (goal > 0) {
+      const diff = goal - eaten;
+      if (diff >= 0) { label.textContent = 'Осталось'; left.textContent = round(diff); if (diff === 0) left.classList.add('ok'); }
+      else { label.textContent = 'Перебор'; left.textContent = '+' + round(-diff); left.classList.add('over'); }
+      const pct = Math.min(100, eaten / goal * 100);
+      bar.style.width = pct + '%';
+      if (eaten > goal * (1 + tolerance / 100)) bar.classList.add('over');
+      else if (eaten >= goal * (1 - tolerance / 100)) bar.classList.add('done');
+    } else {
+      label.textContent = 'Осталось'; left.textContent = '—'; bar.style.width = '0';
+    }
+  });
+  const g = goals.kcal, k = currentTotals.kcal;
+  document.getElementById('miniTotal').textContent = g > 0
+    ? `${round(k)} / ${g} ккал · ${g - k >= 0 ? 'осталось ' + round(g - k) : 'перебор ' + round(k - g)} · Б ${round(currentTotals.protein)} · Ж ${round(currentTotals.fat)} · У ${round(currentTotals.carb)}`
+    : `Итого: ${round(k)} ккал · Б ${round(currentTotals.protein)} · Ж ${round(currentTotals.fat)} · У ${round(currentTotals.carb)}`;
+}
+
+/* ---------- Исправление опечаток ---------- */
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i-1] === b[j-1] ? 0 : 1;
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + cost);
+      if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+    }
+  }
+  return d[m][n];
+}
+const maxDist = len => len <= 3 ? 0 : len <= 6 ? 1 : 2;
+
+function closest(word, candidates) {
+  const w = norm(word), lim = maxDist(w.length);
+  if (lim === 0) return null;
+  let best = null, bestD = Infinity, tie = false;
+  for (const c of candidates) {
+    if (Math.abs(c.length - w.length) > lim) continue;
+    const dist = editDistance(w, c);
+    if (dist > lim) continue;
+    if (dist < bestD) { best = c; bestD = dist; tie = false; }
+    else if (dist === bestD && c !== best) tie = true;
+  }
+  return best && !tie ? best : null;
+}
+
+function matchCase(original, fixed) {
+  return original[0] && original[0] === original[0].toUpperCase() && original[0] !== original[0].toLowerCase()
+    ? fixed[0].toUpperCase() + fixed.slice(1) : fixed;
+}
+
+function correctName(raw) {
+  const name = raw.trim();
+  if (!name) return { name, product: null, changed: false };
+  if (products[norm(name)]) return { name: products[norm(name)].name, product: products[norm(name)], changed: false };
+
+  const keys = Object.keys(products);
+  const fullKey = closest(name, keys);
+  if (fullKey) return { name: products[fullKey].name, product: products[fullKey], changed: true };
+
+  const vocab = new Set(SPELL_WORDS.map(norm));
+  keys.forEach(k => k.split(' ').forEach(w => { if (w.length > 2) vocab.add(w); }));
+  const vocabArr = [...vocab];
+  const fixed = name.replace(/[А-Яа-яЁё]+/g, w => {
+    if (vocab.has(norm(w))) return w;
+    const c = closest(w, vocabArr);
+    return c ? matchCase(w, c) : w;
+  });
+  const key = norm(fixed);
+  if (products[key]) return { name: products[key].name, product: products[key], changed: true };
+  return { name: fixed, product: null, changed: fixed !== name };
+}
+
+/* ---------- Мои продукты ---------- */
+function persistProducts() { localStorage.setItem('kBJUproducts', JSON.stringify(products)); }
+
+function refreshDatalist() {
+  document.getElementById('productList').innerHTML = Object.values(products)
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+    .map(p => `<option value="${esc(p.name)}"></option>`).join('');
+}
+
+function renderProducts() {
+  const q = norm(document.getElementById('prodSearch').value || '');
+  const items = Object.entries(products)
+    .filter(([k]) => k.includes(q))
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, 'ru'));
+  document.getElementById('prodBody').innerHTML = items.length
+    ? items.map(([k, p]) => `<tr class="p-row">
+        <td class="p-name" style="text-align:left">${esc(p.name)}</td>
+        <td class="p-type"><span class="badge ${p.type === 'dish' ? 'dish' : ''}">${p.type === 'dish' ? 'Блюдо' : 'Продукт'}</span></td>
+        <td data-label="Ккал">${p.kcal100}</td><td data-label="Белки">${p.protein100}</td>
+        <td data-label="Жиры">${p.fat100}</td><td data-label="Углев.">${p.carb100}</td>
+        <td class="p-act"><div class="act">
+          <button class="secondary" onclick="editProduct(decodeURIComponent('${encodeURIComponent(k)}'))">Изменить</button>
+          <button class="danger" onclick="deleteProduct(decodeURIComponent('${encodeURIComponent(k)}'))">✕</button>
+        </div></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Список пуст. Добавьте продукт выше или нажмите ★ в дневнике.</td></tr>';
+}
+
+function resetForm() {
+  editKey = null;
+  ['pName','pKcal','pProt','pFat','pCarb'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pType').value = 'product';
+  document.getElementById('formTitle').textContent = 'Добавить продукт или блюдо';
+}
+
+function saveProduct() {
+  let name = document.getElementById('pName').value.trim();
+  if (!name) return alert('Введите название.');
+  const fix = correctName(name);
+  const fixedName = fix.product ? name : fix.name;
+  if (fixedName !== name) { toast(`Исправлено: «${name}» → «${fixedName}»`); name = fixedName; }
+  const key = norm(name);
+  if (editKey && editKey !== key) delete products[editKey];
+  products[key] = {
+    name,
+    type: document.getElementById('pType').value,
+    kcal100: num(document.getElementById('pKcal').value),
+    protein100: num(document.getElementById('pProt').value),
+    fat100: num(document.getElementById('pFat').value),
+    carb100: num(document.getElementById('pCarb').value)
+  };
+  persistProducts(); refreshDatalist(); renderProducts(); resetForm();
+  toast('Сохранено: ' + name);
+}
+
+function editProduct(key) {
+  const p = products[key]; if (!p) return;
+  editKey = key;
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pType').value = p.type;
+  document.getElementById('pKcal').value = p.kcal100;
+  document.getElementById('pProt').value = p.protein100;
+  document.getElementById('pFat').value = p.fat100;
+  document.getElementById('pCarb').value = p.carb100;
+  document.getElementById('formTitle').textContent = 'Редактирование: ' + p.name;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteProduct(key) {
+  if (!products[key] || !confirm('Удалить «' + products[key].name + '» из списка?')) return;
+  delete products[key];
+  persistProducts(); refreshDatalist(); renderProducts();
+}
+
+document.getElementById('pName').addEventListener('change', e => {
+  const raw = e.target.value.trim();
+  if (!raw || products[norm(raw)]) return;
+  const fix = correctName(raw);
+  const fixed = fix.product ? raw : fix.name;
+  if (fixed !== raw) { e.target.value = fixed; toast(`Исправлено: «${raw}» → «${fixed}»`); }
+});
+
+/* ---------- Таблица дневника ---------- */
+function fillFromProduct(row, p) {
+  ['kcal100','protein100','fat100','carb100'].forEach(f => {
+    const el = row.querySelector('.' + f);
+    el.value = p[f];
+    el.classList.add('from-saved');
+  });
+  row.querySelector('.name').classList.add('from-saved');
+}
+function clearSavedMark(row) {
+  row.querySelectorAll('.from-saved').forEach(el => el.classList.remove('from-saved'));
+}
+
+function addFood(data = {}) {
+  const tr = document.createElement('tr');
+  tr.className = 'food-row';
+  tr.innerHTML = `
+    <td class="name-cell" data-label="Продукт"><input type="text" class="name" list="productList" spellcheck="true" lang="ru" autocomplete="off" placeholder="Название" value="${esc(data.name)}"></td>
+    <td class="w" data-label="Вес, г"><input type="number" inputmode="decimal" class="weight" min="0" step="0.1" value="${data.weight ?? ''}"></td>
+    <td class="p100" data-label="Ккал/100"><input type="number" inputmode="decimal" class="kcal100" min="0" step="0.1" value="${data.kcal100 ?? ''}"></td>
+    <td class="p100" data-label="Белки/100"><input type="number" inputmode="decimal" class="protein100" min="0" step="0.1" value="${data.protein100 ?? ''}"></td>
+    <td class="p100" data-label="Жиры/100"><input type="number" inputmode="decimal" class="fat100" min="0" step="0.1" value="${data.fat100 ?? ''}"></td>
+    <td class="p100" data-label="Углев./100"><input type="number" inputmode="decimal" class="carb100" min="0" step="0.1" value="${data.carb100 ?? ''}"></td>
+    <td class="calc kcal" data-label="Ккал">0</td>
+    <td class="calc protein" data-label="Белки">0</td>
+    <td class="calc fat" data-label="Жиры">0</td>
+    <td class="calc carb" data-label="Углев.">0</td>
+    <td class="act-cell"><div class="act">
+      <button class="star" title="Сохранить в «Мои продукты»" onclick="saveRowToProducts(this)">★</button>
+      <button class="danger" onclick="removeFood(this)">✕</button>
+    </div></td>`;
+  tbody.appendChild(tr);
+  tr.querySelectorAll('input').forEach(i => i.addEventListener('input', calculateDay));
+
+  const nameEl = tr.querySelector('.name');
+  nameEl.addEventListener('input', () => {
+    const p = products[norm(nameEl.value)];
+    if (p) { fillFromProduct(tr, p); calculateDay(); } else clearSavedMark(tr);
+  });
+  nameEl.addEventListener('change', () => {
+    const raw = nameEl.value.trim();
+    if (!raw) return;
+    const fix = correctName(raw);
+    if (fix.changed) { nameEl.value = fix.name; toast(`Исправлено: «${raw}» → «${fix.name}»`); }
+    if (fix.product) fillFromProduct(tr, fix.product);
+    calculateDay();
+  });
+  calculateDay();
+}
+
+function saveRowToProducts(btn) {
+  const r = btn.closest('tr');
+  const name = r.querySelector('.name').value.trim();
+  if (!name) return alert('Введите название продукта.');
+  const key = norm(name);
+  const old = products[key];
+  products[key] = {
+    name: old ? old.name : name,
+    type: old ? old.type : 'product',
+    kcal100: num(r.querySelector('.kcal100').value),
+    protein100: num(r.querySelector('.protein100').value),
+    fat100: num(r.querySelector('.fat100').value),
+    carb100: num(r.querySelector('.carb100').value)
+  };
+  persistProducts(); refreshDatalist(); renderProducts();
+  toast((old ? 'Обновлено' : 'Добавлено') + ' в «Мои продукты»: ' + products[key].name);
+}
+
+function removeFood(btn) { btn.closest('tr').remove(); calculateDay(); }
+
+function calculateDay() {
+  let k = 0, p = 0, f = 0, c = 0, w = 0;
+  tbody.querySelectorAll('.food-row').forEach(r => {
+    const wt = num(r.querySelector('.weight').value);
+    const rk = wt * num(r.querySelector('.kcal100').value) / 100;
+    const rp = wt * num(r.querySelector('.protein100').value) / 100;
+    const rf = wt * num(r.querySelector('.fat100').value) / 100;
+    const rc = wt * num(r.querySelector('.carb100').value) / 100;
+    r.querySelector('.calc.kcal').textContent = round(rk);
+    r.querySelector('.calc.protein').textContent = round(rp);
+    r.querySelector('.calc.fat').textContent = round(rf);
+    r.querySelector('.calc.carb').textContent = round(rc);
+    k += rk; p += rp; f += rf; c += rc; w += wt;
+  });
+  totalKcal.textContent = round(k);
+  totalProtein.textContent = round(p);
+  totalFat.textContent = round(f);
+  totalCarb.textContent = round(c);
+  totalWeight.textContent = round(w);
+  currentTotals = { kcal:k, protein:p, fat:f, carb:c, weight:w };
+  updateGoalPanel();
+}
+
+function collectCurrentDay() {
+  const foods = [];
+  tbody.querySelectorAll('.food-row').forEach(r => {
+    const name = r.querySelector('.name').value.trim();
+    const weight = num(r.querySelector('.weight').value);
+    if (!name && weight === 0) return;
+    foods.push({
+      name: name || 'Без названия', weight,
+      kcal100: num(r.querySelector('.kcal100').value),
+      protein100: num(r.querySelector('.protein100').value),
+      fat100: num(r.querySelector('.fat100').value),
+      carb100: num(r.querySelector('.carb100').value)
+    });
+  });
+  return foods;
+}
+
+function persist() { localStorage.setItem('kBJUdays', JSON.stringify(days)); }
+
+function saveDay() {
+  const date = dateInput.value;
+  if (!date) return alert('Выберите дату.');
+  const foods = collectCurrentDay();
+  if (!foods.length) return alert('Добавьте хотя бы один продукт.');
+  days[date] = foods;
+  persist(); renderHistory(); renderAnalytics();
+  toast('День сохранён');
+}
+
+function loadDay() {
+  tbody.innerHTML = '';
+  const foods = days[dateInput.value] || [];
+  if (!foods.length) addFood(); else foods.forEach(addFood);
+}
+
+function clearDay() { tbody.innerHTML = ''; addFood(); }
+
+function deleteDay() {
+  const date = dateInput.value;
+  if (!date || !confirm('Удалить записи за ' + formatDate(date) + '?')) return;
+  delete days[date]; persist(); clearDay(); renderHistory(); renderAnalytics();
+}
+
+/* ---------- Итоги и дневник ---------- */
+function calcFoods(foods) {
+  return foods.reduce((a, x) => {
+    a.weight += x.weight;
+    a.kcal += x.weight * x.kcal100 / 100;
+    a.protein += x.weight * x.protein100 / 100;
+    a.fat += x.weight * x.fat100 / 100;
+    a.carb += x.weight * x.carb100 / 100;
+    return a;
+  }, { weight:0, kcal:0, protein:0, fat:0, carb:0 });
+}
+
+function getWeekKey(s) {
+  const d = new Date(s + 'T00:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return localIso(d);
+}
+
+function renderHistory() {
+  const box = document.getElementById('history');
+  const dates = Object.keys(days).sort();
+  if (!dates.length) { box.innerHTML = '<p class="empty">Пока нет сохранённых дней.</p>'; return; }
+
+  const weeks = {};
+  dates.forEach(d => (weeks[getWeekKey(d)] ||= []).push(d));
+
+  let html = '';
+  Object.keys(weeks).sort().forEach(ws => {
+    const we = new Date(ws + 'T00:00:00'); we.setDate(we.getDate() + 6);
+    html += `<div class="week-title">Неделя: ${formatDate(ws)} — ${formatDate(localIso(we))}</div>
+      <div class="table-wrap"><table class="hist-table">
+      <thead><tr><th></th><th>Дата</th><th>Ккал</th><th>Белки, г</th><th>Жиры, г</th><th>Углеводы, г</th><th>Продуктов</th><th></th></tr></thead><tbody>`;
+    const wt = { kcal:0, protein:0, fat:0, carb:0 };
+    weeks[ws].forEach(d => {
+      const t = calcFoods(days[d]);
+      wt.kcal += t.kcal; wt.protein += t.protein; wt.fat += t.fat; wt.carb += t.carb;
+      html += `<tr class="h-row">
+        <td class="c-chk"><input type="checkbox" class="pick" value="${d}"></td>
+        <td class="c-date">${formatDate(d)}</td>
+        <td class="v" data-label="Ккал">${round(t.kcal)}</td><td class="v" data-label="Белки">${round(t.protein)}</td>
+        <td class="v" data-label="Жиры">${round(t.fat)}</td><td class="v" data-label="Углев.">${round(t.carb)}</td>
+        <td class="c-prod">${days[d].length}</td>
+        <td class="c-btn"><button class="secondary" onclick="openDay('${d}')">Открыть</button></td></tr>`;
+    });
+    html += `<tr class="weekly-summary"><td class="c-chk"></td><td class="c-date">Итого за неделю</td>
+      <td class="v" data-label="Ккал">${round(wt.kcal)}</td><td class="v" data-label="Белки">${round(wt.protein)}</td>
+      <td class="v" data-label="Жиры">${round(wt.fat)}</td><td class="v" data-label="Углев.">${round(wt.carb)}</td>
+      <td class="c-prod">—</td><td class="c-btn"></td></tr>
+      </tbody></table></div>`;
+  });
+  box.innerHTML = html;
+}
+
+function toggleAll(v) { document.querySelectorAll('.pick').forEach(c => c.checked = v); }
+
+function openDay(d) {
+  dateInput.value = d; loadDay();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ---------- Аналитика ---------- */
+function onTolChange() {
+  const v = parseFloat(document.getElementById('anaTol').value);
+  tolerance = isNaN(v) ? 10 : Math.min(50, Math.max(0, v));
+  document.getElementById('anaTol').value = tolerance;
+  localStorage.setItem('kBJUtol', String(tolerance));
+  updateGoalPanel();
+  renderAnalytics();
+}
+
+function status(val, goal) {
+  if (!goal) return { cls:'st-none', pct:null, name:'none' };
+  const pct = val / goal * 100;
+  if (pct < 100 - tolerance) return { cls:'st-under', pct, name:'under' };
+  if (pct > 100 + tolerance) return { cls:'st-over', pct, name:'over' };
+  return { cls:'st-ok', pct, name:'ok' };
+}
+
+function metricCell(label, val, goal, extra = '') {
+  const st = status(val, goal);
+  const main = goal ? `${round(val)} / ${goal}` : `${round(val)}`;
+  const sub = st.pct !== null ? `<small>${Math.round(st.pct)}% от цели${extra}</small>` : (extra ? `<small>${extra}</small>` : '');
+  return `<td class="${st.cls}" data-label="${label}">${main}${sub}</td>`;
+}
+
+function getRangeDates() {
+  const sel = document.getElementById('anaPeriod').value;
+  const keys = Object.keys(days).sort();
+  let start, end;
+  if (sel === 'all') {
+    if (!keys.length) return [];
+    start = new Date(keys[0] + 'T00:00:00'); end = new Date(keys[keys.length - 1] + 'T00:00:00');
+  } else {
+    end = new Date(); end.setHours(0, 0, 0, 0);
+    start = new Date(end); start.setDate(start.getDate() - (parseInt(sel, 10) - 1));
+  }
+  const out = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) out.push(localIso(d));
+  return out;
+}
+
+function renderChart(rows, metric) {
+  const goal = goals[metric.key];
+  const W = 720, H = 240, pl = 44, pr = 10, pt = 14, pb = 34;
+  const vals = rows.map(r => r.t ? r.t[metric.key] : 0);
+  let maxV = Math.max(goal * (1 + tolerance / 100) * 1.1, ...vals, 1) * 1.05;
+  const y = v => pt + (H - pt - pb) * (1 - v / maxV);
+  const bw = (W - pl - pr) / rows.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:${Math.min(W, 260 + rows.length * 8)}px" font-family="Arial" font-size="11">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = maxV * i / 4, yy = y(v);
+    svg += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="#e6eaf2"/><text x="${pl - 6}" y="${yy + 4}" text-anchor="end" fill="#777">${Math.round(v)}</text>`;
+  }
+  const step = Math.ceil(rows.length / 10);
+  rows.forEach((r, i) => {
+    const x = pl + i * bw;
+    if (r.t) {
+      const v = r.t[metric.key], st = status(v, goal);
+      const col = st.name === 'ok' ? '#2e9e5b' : st.name === 'under' ? '#f0ad4e' : st.name === 'over' ? '#d9534f' : '#2f6fed';
+      svg += `<rect x="${x + bw * 0.15}" y="${y(v)}" width="${bw * 0.7}" height="${Math.max(0, y(0) - y(v))}" fill="${col}" rx="2"><title>${formatDate(r.date)}: ${round(v)} ${metric.unit}</title></rect>`;
+    }
+    if (i % step === 0) svg += `<text x="${x + bw / 2}" y="${H - 14}" text-anchor="middle" fill="#555">${shortDate(r.date)}</text>`;
+  });
+  if (goal > 0) {
+    svg += `<line x1="${pl}" x2="${W - pr}" y1="${y(goal)}" y2="${y(goal)}" stroke="#2f6fed" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="${W - pr}" y="${y(goal) - 4}" text-anchor="end" fill="#2f6fed" font-weight="bold">цель ${goal}</text>`;
+  }
+  return svg + '</svg>';
+}
+
+function renderAnalytics() {
+  if (!document.getElementById('tab-analytics')) return;
+  const dates = getRangeDates();
+  const rows = dates.map(d => ({ date: d, t: days[d] && days[d].length ? calcFoods(days[d]) : null }));
+  const withData = rows.filter(r => r.t);
+
+  const sum = document.getElementById('anaSummary');
+  if (!withData.length) {
+    sum.innerHTML = '<p class="empty" style="grid-column:1/-1">В выбранном периоде нет сохранённых дней.</p>';
+    document.getElementById('anaChart').innerHTML = '<p class="empty">Нет данных для графика.</p>';
+    document.getElementById('anaWeeks').innerHTML = '<tr><td colspan="7" class="empty">Нет данных.</td></tr>';
+    document.getElementById('anaDays').innerHTML = '<tr><td colspan="5" class="empty">Нет данных.</td></tr>';
+    return;
+  }
+  const n = withData.length;
+  const avg = {};
+  METRICS.forEach(m => avg[m.key] = withData.reduce((s, r) => s + r.t[m.key], 0) / n);
+  const kcalOk = goals.kcal ? withData.filter(r => status(r.t.kcal, goals.kcal).name === 'ok').length : null;
+  const allOk = METRICS.every(m => goals[m.key]) ? withData.filter(r => METRICS.every(m => status(r.t[m.key], goals[m.key]).name === 'ok')).length : null;
+  const kst = status(avg.kcal, goals.kcal);
+
+  sum.innerHTML = `
+    <div class="sum-tile"><div>Дней с записями</div><div class="big">${n} из ${rows.length}</div><div class="sub">в выбранном периоде</div></div>
+    <div class="sum-tile ${kst.cls}"><div>Ккал в день (среднее)</div><div class="big">${round(avg.kcal)}</div>
+      <div class="sub">${goals.kcal ? `цель ${goals.kcal} · ${Math.round(kst.pct)}%` : 'цель не задана'}</div></div>
+    <div class="sum-tile"><div>Ккал в норме</div><div class="big">${kcalOk === null ? '—' : kcalOk + ' из ' + n}</div><div class="sub">дней (допуск ±${tolerance}%)</div></div>
+    <div class="sum-tile"><div>Все КБЖУ в норме</div><div class="big">${allOk === null ? '—' : allOk + ' из ' + n}</div>
+      <div class="sub">${allOk === null ? 'задайте все 4 цели' : 'дней'}</div></div>
+    <div class="sum-tile" style="grid-column:1/-1"><div>Среднее в день</div>
+      <div class="sub" style="font-size:14px;color:#222">${METRICS.map(m => `${m.short}: <b>${round(avg[m.key])}</b>${goals[m.key] ? ' / ' + goals[m.key] : ''}`).join(' · ')}</div></div>`;
+
+  const metric = METRICS.find(m => m.key === document.getElementById('anaMetric').value) || METRICS[0];
+  document.getElementById('anaChart').innerHTML = renderChart(rows, metric);
+
+  const weeks = {};
+  withData.forEach(r => (weeks[getWeekKey(r.date)] ||= []).push(r));
+  let wHtml = '';
+  Object.keys(weeks).sort().reverse().forEach(ws => {
+    const list = weeks[ws], cnt = list.length;
+    const we = new Date(ws + 'T00:00:00'); we.setDate(we.getDate() + 6);
+    const okDays = goals.kcal ? list.filter(r => status(r.t.kcal, goals.kcal).name === 'ok').length : null;
+    let cells = '';
+    METRICS.forEach(m => {
+      const total = list.reduce((s, r) => s + r.t[m.key], 0);
+      const a = total / cnt;
+      const g = goals[m.key];
+      const st = status(a, g);
+      const main = g ? `${round(a)} / ${g}` : `${round(a)}`;
+      const sub = g ? `<small>${Math.round(st.pct)}% · Σ ${round(total)} из ${round(g * cnt)}</small>` : `<small>Σ ${round(total)}</small>`;
+      cells += `<td class="${st.cls}" data-label="${m.short}, в день">${main}${sub}</td>`;
+    });
+    wHtml += `<tr class="a-row">
+      <td class="a-date">${formatDate(ws)} — ${formatDate(localIso(we))}</td>
+      <td class="a-info" data-label="Дней">${cnt}</td>
+      <td class="a-info a-wide" data-label="Ккал в норме">${okDays === null ? '—' : okDays + ' из ' + cnt}</td>
+      ${cells}</tr>`;
+  });
+  document.getElementById('anaWeeks').innerHTML = wHtml;
+
+  let dHtml = '';
+  withData.slice().reverse().forEach(r => {
+    dHtml += `<tr class="a-row"><td class="a-date">${formatDate(r.date)}</td>` +
+      METRICS.map(m => metricCell(m.short, r.t[m.key], goals[m.key])).join('') + '</tr>';
+  });
+  document.getElementById('anaDays').innerHTML = dHtml;
+}
+
+/* ---------- PDF ---------- */
+function buildReport(entries) {
+  const grand = { kcal:0, protein:0, fat:0, carb:0 };
+  let body = '';
+  const hasGoal = METRICS.some(m => goals[m.key] > 0);
+  entries.forEach(([date, foods]) => {
+    const t = calcFoods(foods);
+    grand.kcal += t.kcal; grand.protein += t.protein; grand.fat += t.fat; grand.carb += t.carb;
+    body += `<h2>${formatDate(date)}</h2>
+      <table><colgroup><col style="width:22%"><col style="width:8%"><col span="4" style="width:9%"><col span="4" style="width:8.5%"></colgroup>
+      <thead><tr><th class="l">Продукт</th><th>Вес, г</th><th>Ккал/100</th><th>Б/100</th><th>Ж/100</th><th>У/100</th>
+      <th>Ккал</th><th>Белки</th><th>Жиры</th><th>Углев.</th></tr></thead><tbody>`;
+    foods.forEach(x => {
+      body += `<tr><td class="l">${esc(x.name)}</td><td>${round(x.weight)}</td><td>${x.kcal100}</td><td>${x.protein100}</td>
+        <td>${x.fat100}</td><td>${x.carb100}</td><td>${round(x.weight*x.kcal100/100)}</td>
+        <td>${round(x.weight*x.protein100/100)}</td><td>${round(x.weight*x.fat100/100)}</td>
+        <td>${round(x.weight*x.carb100/100)}</td></tr>`;
+    });
+    body += `<tr class="tot"><td class="l">Итого за день</td><td>${round(t.weight)}</td><td>—</td><td>—</td><td>—</td><td>—</td>
+      <td>${round(t.kcal)}</td><td>${round(t.protein)}</td><td>${round(t.fat)}</td><td>${round(t.carb)}</td></tr>`;
+    if (hasGoal) {
+      const cell = m => goals[m.key] ? goals[m.key] : '—';
+      const diff = m => goals[m.key] ? (goals[m.key] - t[m.key] >= 0 ? round(goals[m.key] - t[m.key]) : '+' + round(t[m.key] - goals[m.key])) : '—';
+      body += `<tr class="goal"><td class="l">Цель на день</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+        ${METRICS.map(m => `<td>${cell(m)}</td>`).join('')}</tr>
+        <tr class="goal"><td class="l">Осталось (+ перебор)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+        ${METRICS.map(m => `<td>${diff(m)}</td>`).join('')}</tr>`;
+    }
+    body += '</tbody></table>';
+  });
+  let summary = '';
+  if (entries.length > 1) {
+    const n = entries.length;
+    summary = `<h2>Итого за ${n} дн.</h2><table><thead><tr><th></th><th>Ккал</th><th>Белки, г</th><th>Жиры, г</th><th>Углеводы, г</th></tr></thead><tbody>
+      <tr class="tot"><td class="l">Сумма</td><td>${round(grand.kcal)}</td><td>${round(grand.protein)}</td><td>${round(grand.fat)}</td><td>${round(grand.carb)}</td></tr>
+      <tr><td class="l">Среднее в день</td><td>${round(grand.kcal/n)}</td><td>${round(grand.protein/n)}</td><td>${round(grand.fat/n)}</td><td>${round(grand.carb/n)}</td></tr></tbody></table>`;
+  }
+  return `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>${REPORT_TITLE}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    @page { size:A4 landscape; margin:12mm; }
+    body { font-family:Arial,sans-serif; color:#222; font-size:12px; }
+    h1 { text-align:center; font-size:20px; }
+    h2 { font-size:15px; margin:18px 0 6px; color:#2f6fed; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; page-break-inside:avoid; }
+    th, td { border:1px solid #bbb; padding:5px; text-align:center; word-wrap:break-word; }
+    th { background:#eef2ff; }
+    .l { text-align:left; }
+    .tot td { background:#f0f7ff; font-weight:bold; }
+    .goal td { background:#fff8e1; }
+  </style></head><body><h1>${REPORT_TITLE}</h1>${body}${summary}
+  <script>window.onload=function(){setTimeout(function(){window.print();},300);}<\/script></body></html>`;
+}
+
+function openReport(entries) {
+  const html = buildReport(entries);
+  const w = window.open('', '_blank');
+  if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
+  const old = document.getElementById('printFrame');
+  if (old) old.remove();
+  const f = document.createElement('iframe');
+  f.id = 'printFrame';
+  f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0;';
+  f.srcdoc = html;
+  document.body.appendChild(f);
+}
+
+function exportCurrentPdf() {
+  const foods = collectCurrentDay();
+  if (!foods.length) return alert('Добавьте хотя бы один продукт.');
+  if (!dateInput.value) return alert('Выберите дату.');
+  openReport([[dateInput.value, foods]]);
+}
+
+function exportSelectedPdf() {
+  const picked = [...document.querySelectorAll('.pick:checked')].map(c => c.value).sort();
+  if (!picked.length) return alert('Отметьте галочками один или несколько дней.');
+  openReport(picked.map(d => [d, days[d]]));
+}
+
+/* ---------- JSON ---------- */
+function exportData() {
+  const blob = new Blob([JSON.stringify({ days, products, goals, tolerance }, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'kBJU-teftelki.json'; a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (typeof data !== 'object' || !data) throw 0;
+      if (data.days) {
+        days = data.days;
+        if (data.products) products = data.products;
+        if (data.goals) goals = { kcal:0, protein:0, fat:0, carb:0, ...data.goals };
+        if (typeof data.tolerance === 'number') tolerance = data.tolerance;
+      } else {
+        days = data;
+      }
+      persist(); persistProducts();
+      localStorage.setItem('kBJUgoals', JSON.stringify(goals));
+      localStorage.setItem('kBJUtol', String(tolerance));
+      document.getElementById('anaTol').value = tolerance;
+      buildGoalTiles(); refreshDatalist(); renderProducts(); loadDay(); renderHistory(); renderAnalytics();
+      toast('Данные импортированы');
+    } catch { alert('Не удалось прочитать файл JSON.'); }
+  };
+  r.readAsText(file); e.target.value = '';
+}
+
+/* ---------- Старт ---------- */
+try { days = JSON.parse(localStorage.getItem('kBJUdays')) || {}; } catch { days = {}; }
+try { products = JSON.parse(localStorage.getItem('kBJUproducts')) || {}; } catch { products = {}; }
+try { goals = { kcal:0, protein:0, fat:0, carb:0, ...(JSON.parse(localStorage.getItem('kBJUgoals')) || {}) }; } catch {}
+const savedTol = parseFloat(localStorage.getItem('kBJUtol'));
+if (!isNaN(savedTol)) tolerance = savedTol;
+document.getElementById('anaTol').value = tolerance;
+
+buildGoalTiles();
+refreshDatalist();
+renderProducts();
+loadDay();
+renderHistory();
+renderAnalytics();
+</script>
+</body>
+</html>
